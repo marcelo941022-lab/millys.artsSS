@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Milly’s Store 💜</title>
+  <style>
+    * {box-sizing: border-box; font-family: 'Poppins', sans-serif; margin: 0; padding: 0;}
+    body {background: #2e004f; color: #fff;}
+    header {display: flex; justify-content: space-between; align-items: center; padding: 15px 25px; background: #3a006d;}
+    header .logo {font-size: 1.5em; font-weight: bold; color: #d8b4fe;}
+    header input {padding: 8px; border: none; border-radius: 5px; width: 40%;}
+    header .icons button {background: none; border: none; color: white; font-size: 1.2em; margin-left: 15px; cursor: pointer;}
+    main {padding: 20px;}
+    .product-grid {display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px;}
+    .product-card {background: #471173; padding: 10px; border-radius: 10px; box-shadow: 0 0 10px #0003; text-align: center;}
+    .product-card img {width: 100%; border-radius: 10px; height: 200px; object-fit: cover;}
+    .product-card button {background: #d8b4fe; border: none; padding: 8px 10px; border-radius: 5px; margin-top: 5px; cursor: pointer;}
+    footer {text-align: center; padding: 15px; background: #3a006d; margin-top: 30px;}
+    #modalAdmin, #modalCarrinho {position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center;}
+    .modal-content {background: #fff; color: #000; padding: 20px; border-radius: 10px; width: 300px;}
+    .modal-content input {width: 100%; padding: 8px; margin: 5px 0;}
+    .modal-content button {background: #6d28d9; color: white; border: none; padding: 8px 10px; border-radius: 5px; margin-top: 5px; cursor: pointer;}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">Milly’s Store 💜</div>
+    <input id="buscar" type="text" placeholder="Buscar produtos..." onkeyup="buscarProdutos()">
+    <div class="icons">
+      <button onclick="login()">👤</button>
+      <button onclick="abrirModalAdmin()">⚙️</button>
+      <button onclick="document.getElementById('modalCarrinho').style.display='flex'">🛒</button>
+    </div>
+  </header>
+  <main>
+    <h2>Produtos</h2>
+    <div id="listaProdutos" class="product-grid"></div>
+    <h2>Admin</h2>
+    <div id="listaAdmin" class="product-grid"></div>
+  </main>
+  <footer>
+    <p>© 2025 Milly’s Store 💜</p>
+  </footer>
+
+  <!-- Modal Admin -->
+  <div id="modalAdmin">
+    <div class="modal-content">
+      <h3>Novo Produto</h3>
+      <input id="nomeProduto" placeholder="Nome">
+      <input id="precoProduto" placeholder="Preço" type="number">
+      <input type="file" accept="image/*" onchange="previewImagem(event)">
+      <img id="imgPreview" style="width:100%;margin-top:10px;border-radius:10px;">
+      <button onclick="salvarProduto()">Salvar</button>
+      <button onclick="fecharModalAdmin()">Fechar</button>
+    </div>
+  </div>
+
+  <!-- Modal Carrinho -->
+  <div id="modalCarrinho">
+    <div class="modal-content">
+      <h3>Carrinho</h3>
+      <ul id="itensCarrinho"></ul>
+      <p id="totalCarrinho"></p>
+      <button onclick="document.getElementById('modalCarrinho').style.display='none'">Fechar</button>
+    </div>
+  </div>
+
+  <p id="userName" style="text-align:center;margin:10px;"></p>
+
+  <script>
+    let produtos = JSON.parse(localStorage.getItem("produtos")) || [];
+    let carrinho = JSON.parse(localStorage.getItem("carrinho")) || [];
+    let favoritos = JSON.parse(localStorage.getItem("favoritos")) || [];
+
+    function renderizarProdutos() {
+      const container = document.getElementById("listaProdutos");
+      if (!container) return;
+      container.innerHTML = "";
+      if (produtos.length === 0) { container.innerHTML = "<p>Nenhum produto cadastrado ainda 💜</p>"; return; }
+      produtos.forEach((p, i) => {
+        const card = document.createElement("div");
+        card.className = "product-card";
+        card.innerHTML = `<img src="${p.imagem || "https://via.placeholder.com/200"}" alt="${p.nome}">
+          <div class="info">
+            <h4>${p.nome}</h4>
+            <p>R$ ${p.preco}</p>
+            <button onclick="adicionarAoCarrinho(${i})">Adicionar ao Carrinho</button>
+            <button onclick="favoritar(${i})">💜</button>
+          </div>`;
+        container.appendChild(card);
+      });
+    }
+
+    function adicionarAoCarrinho(i) {
+      const produto = produtos[i];
+      carrinho.push(produto);
+      localStorage.setItem("carrinho", JSON.stringify(carrinho));
+      alert("Produto adicionado ao carrinho!");
+      atualizarCarrinho();
+    }
+
+    function atualizarCarrinho() {
+      const lista = document.getElementById("itensCarrinho");
+      const total = document.getElementById("totalCarrinho");
+      if (!lista) return;
+      lista.innerHTML = "";
+      let soma = 0;
+      carrinho.forEach((p, index) => {
+        soma += parseFloat(p.preco);
+        const li = document.createElement("li");
+        li.innerHTML = `${p.nome} - R$ ${p.preco} <button onclick="removerCarrinho(${index})">🗑️</button>`;
+        lista.appendChild(li);
+      });
+      total.innerText = "Total: R$ " + soma.toFixed(2);
+    }
+
+    function removerCarrinho(i) {
+      carrinho.splice(i, 1);
+      localStorage.setItem("carrinho", JSON.stringify(carrinho));
+      atualizarCarrinho();
+    }
+
+    function favoritar(i) {
+      const produto = produtos[i];
+      favoritos.push(produto);
+      localStorage.setItem("favoritos", JSON.stringify(favoritos));
+      alert("Adicionado aos favoritos!");
+    }
+
+    function buscarProdutos() {
+      const termo = document.getElementById("buscar").value.toLowerCase();
+      const filtrados = produtos.filter(p => p.nome.toLowerCase().includes(termo));
+      const container = document.getElementById("listaProdutos");
+      container.innerHTML = "";
+      filtrados.forEach((p, i) => {
+        const card = document.createElement("div");
+        card.className = "product-card";
+        card.innerHTML = `<img src="${p.imagem || "https://via.placeholder.com/200"}" alt="${p.nome}">
+          <div class="info"><h4>${p.nome}</h4><p>R$ ${p.preco}</p><button onclick="adicionarAoCarrinho(${i})">Adicionar</button></div>`;
+        container.appendChild(card);
+      });
+    }
+
+    function abrirModalAdmin(){ document.getElementById("modalAdmin").style.display="flex"; }
+    function fecharModalAdmin(){ document.getElementById("modalAdmin").style.display="none"; }
+
+    function salvarProduto() {
+      const nome = document.getElementById("nomeProduto").value;
+      const preco = document.getElementById("precoProduto").value;
+      const imagem = document.getElementById("imgPreview").src;
+      if (!nome || !preco) return alert("Preencha todos os campos!");
+      produtos.push({ nome, preco, imagem });
+      localStorage.setItem("produtos", JSON.stringify(produtos));
+      fecharModalAdmin();
+      renderizarProdutos();
+      renderizarAdmin();
+    }
+
+    function renderizarAdmin() {
+      const lista = document.getElementById("listaAdmin");
+      if (!lista) return;
+      lista.innerHTML = "";
+      produtos.forEach((p, i) => {
+        const card = document.createElement("div");
+        card.className = "product-card";
+        card.innerHTML = `<img src="${p.imagem || "https://via.placeholder.com/200"}">
+          <div class="info"><h4>${p.nome}</h4><p>R$ ${p.preco}</p><button onclick="excluirProduto(${i})">Excluir</button></div>`;
+        lista.appendChild(card);
+      });
+    }
+
+    function excluirProduto(i) {
+      produtos.splice(i, 1);
+      localStorage.setItem("produtos", JSON.stringify(produtos));
+      renderizarProdutos();
+      renderizarAdmin();
+    }
+
+    function previewImagem(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => { document.getElementById("imgPreview").src = e.target.result; };
+      reader.readAsDataURL(file);
+    }
+
+    function login() {
+      const usuario = prompt("Digite seu nome de usuário:");
+      if (usuario) {
+        localStorage.setItem("usuario", usuario);
+        document.getElementById("userName").innerText = "Olá, " + usuario + "!";
+      }
+    }
+
+    window.onload = () => {
+      renderizarProdutos();
+      renderizarAdmin();
+      atualizarCarrinho();
+      const usuario = localStorage.getItem("usuario");
+      if (usuario) document.getElementById("userName").innerText = "Olá, " + usuario + "!";
+    };
+  </script>
+</body>
+</html>
